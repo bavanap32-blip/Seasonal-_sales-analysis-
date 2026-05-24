@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Seasonal Sales Analysis — Bavana P</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --surface: #111827;
+      --card: #161f30;
+      --border: #1e2d45;
+      --accent1: #00d4ff;
+      --accent2: #ff6b6b;
+      --accent3: #ffd166;
+      --accent4: #06d6a0;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --glow: rgba(0,212,255,0.15);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px 60px;
+    }
+
+    /* ── HEADER ── */
+    header {
+      padding: 48px 0 32px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 40px;
+      animation: fadeDown 0.7s ease both;
+    }
+
+    .header-tag {
+      font-size: 11px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--accent1);
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(28px, 5vw, 52px);
+      font-weight: 800;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #fff 30%, var(--accent1));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      margin-top: 20px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .header-meta span { display: flex; align-items: center; gap: 6px; }
+    .header-meta span::before { content: '▸'; color: var(--accent1); }
+
+    /* ── STAT CARDS ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 40px;
+      animation: fadeUp 0.7s 0.1s ease both;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+    }
+
+    .stat-card::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+    }
+
+    .stat-card:nth-child(1)::after { background: var(--accent1); }
+    .stat-card:nth-child(2)::after { background: var(--accent2); }
+    .stat-card:nth-child(3)::after { background: var(--accent3); }
+    .stat-card:nth-child(4)::after { background: var(--accent4); }
+
+    .stat-label {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-family: 'Syne', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .stat-card:nth-child(1) .stat-value { color: var(--accent1); }
+    .stat-card:nth-child(2) .stat-value { color: var(--accent2); }
+    .stat-card:nth-child(3) .stat-value { color: var(--accent3); }
+    .stat-card:nth-child(4) .stat-value { color: var(--accent4); }
+
+    .stat-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    /* ── CHART GRID ── */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .chart-grid { grid-template-columns: 1fr; }
+    }
+
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      animation: fadeUp 0.7s ease both;
+    }
+
+    .chart-card.wide { grid-column: 1 / -1; }
+
+    .chart-card:nth-child(1) { animation-delay: 0.15s; }
+    .chart-card:nth-child(2) { animation-delay: 0.25s; }
+    .chart-card:nth-child(3) { animation-delay: 0.35s; }
+    .chart-card:nth-child(4) { animation-delay: 0.45s; }
+    .chart-card:nth-child(5) { animation-delay: 0.55s; }
+
+    .chart-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .chart-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .chart-subtitle {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .chart-badge {
+      font-size: 10px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .badge-blue  { background: rgba(0,212,255,0.1);  color: var(--accent1); border: 1px solid rgba(0,212,255,0.2); }
+    .badge-red   { background: rgba(255,107,107,0.1); color: var(--accent2); border: 1px solid rgba(255,107,107,0.2); }
+    .badge-yellow{ background: rgba(255,209,102,0.1); color: var(--accent3); border: 1px solid rgba(255,209,102,0.2); }
+    .badge-green { background: rgba(6,214,160,0.1);  color: var(--accent4); border: 1px solid rgba(6,214,160,0.2); }
+    .badge-purple{ background: rgba(168,85,247,0.1); color: #a855f7;        border: 1px solid rgba(168,85,247,0.2); }
+
+    .chart-box {
+      position: relative;
+      height: 240px;
+    }
+
+    .chart-card.wide .chart-box { height: 280px; }
+
+    /* ── INSIGHT STRIP ── */
+    .insights {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      animation: fadeUp 0.7s 0.6s ease both;
+    }
+
+    .insight-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .insight-icon {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .insight-text strong {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      color: #fff;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .insight-text span { font-size: 11px; color: var(--muted); }
+
+    /* ── FOOTER ── */
+    footer {
+      margin-top: 48px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      animation: fadeUp 0.7s 0.7s ease both;
+    }
+
+    footer span { color: var(--accent1); }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <p class="header-tag">Python · Assignment 4 · Mini Project</p>
+    <h1>Seasonal Sales<br/>Analysis</h1>
+    <div class="header-meta">
+      <span>Bavana P — 2117250020051</span>
+      <span>CSE · Rajalakshmi Institute of Technology</span>
+      <span>Faculty: Dr. H. Anwar Basha</span>
+      <span>AY 2025–26 Even Semester</span>
+    </div>
+  </header>
+
+  <!-- STAT CARDS -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <p class="stat-label">Total Revenue</p>
+      <p class="stat-value">₹8.4M</p>
+      <p class="stat-sub">Across all seasons</p>
+    </div>
+    <div class="stat-card">
+      <p class="stat-label">Peak Season</p>
+      <p class="stat-value">Festive</p>
+      <p class="stat-sub">Highest avg. revenue</p>
+    </div>
+    <div class="stat-card">
+      <p class="stat-label">Top Category</p>
+      <p class="stat-value">Electr.</p>
+      <p class="stat-sub">Electronics leads</p>
+    </div>
+    <div class="stat-card">
+      <p class="stat-label">Avg. Margin</p>
+      <p class="stat-value">23.4%</p>
+      <p class="stat-sub">Profit margin</p>
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="chart-grid">
+
+    <!-- 1. Season-wise Revenue (wide bar) -->
+    <div class="chart-card wide">
+      <div class="chart-header">
+        <div>
+          <p class="chart-title">Season-wise Total Revenue</p>
+          <p class="chart-subtitle">Revenue in INR across Summer, Monsoon, Winter & Festive</p>
+        </div>
+        <span class="chart-badge badge-blue">Bar Chart</span>
+      </div>
+      <div class="chart-box">
+        <canvas id="seasonRevenue"></canvas>
+      </div>
+    </div>
+
+    <!-- 2. Category-wise Revenue -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <p class="chart-title">Category-wise Revenue</p>
+          <p class="chart-subtitle">Electronics, Clothing, Food, Furniture</p>
+        </div>
+        <span class="chart-badge badge-yellow">Doughnut</span>
+      </div>
+      <div class="chart-box">
+        <canvas id="categoryDonut"></canvas>
+      </div>
+    </div>
+
+    <!-- 3. Units Sold per Season -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <p class="chart-title">Units Sold per Season</p>
+          <p class="chart-subtitle">Demand volume across seasons</p>
+        </div>
+        <span class="chart-badge badge-green">Line Chart</span>
+      </div>
+      <div class="chart-box">
+        <canvas id="unitsSold"></canvas>
+      </div>
+    </div>
+
+    <!-- 4. Discount vs Profit Margin -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <p class="chart-title">Discount vs Profit Margin</p>
+          <p class="chart-subtitle">Correlation across product categories</p>
+        </div>
+        <span class="chart-badge badge-red">Scatter</span>
+      </div>
+      <div class="chart-box">
+        <canvas id="discountScatter"></canvas>
+      </div>
+    </div>
+
+    <!-- 5. Region-wise Revenue -->
+    <div class="chart-card wide">
+      <div class="chart-header">
+        <div>
+          <p class="chart-title">Region-wise Revenue Comparison</p>
+          <p class="chart-subtitle">North · South · East · West · Central — grouped by season</p>
+        </div>
+        <span class="chart-badge badge-purple">Grouped Bar</span>
+      </div>
+      <div class="chart-box">
+        <canvas id="regionRevenue"></canvas>
+      </div>
+    </div>
+
+  </div><!-- /chart-grid -->
+
+  <!-- INSIGHTS -->
+  <div class="insights">
+    <div class="insight-item">
+      <div class="insight-icon" style="background:rgba(0,212,255,0.1);">🏆</div>
+      <div class="insight-text">
+        <strong>Festive Season Peaks</strong>
+        <span>Highest revenue & units sold — ideal for maximum inventory stocking.</span>
+      </div>
+    </div>
+    <div class="insight-item">
+      <div class="insight-icon" style="background:rgba(255,107,107,0.1);">📉</div>
+      <div class="insight-text">
+        <strong>Monsoon Dip</strong>
+        <span>Lowest sales period — Furniture & Clothing see maximum decline.</span>
+      </div>
+    </div>
+    <div class="insight-item">
+      <div class="insight-icon" style="background:rgba(255,209,102,0.1);">⚡</div>
+      <div class="insight-text">
+        <strong>Electronics Dominates</strong>
+        <span>Contributes ~38% of total revenue across all regions and seasons.</span>
+      </div>
+    </div>
+    <div class="insight-item">
+      <div class="insight-icon" style="background:rgba(6,214,160,0.1);">🗺️</div>
+      <div class="insight-text">
+        <strong>South Region Leads</strong>
+        <span>Consistently highest revenue, especially during Festive season.</span>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>Seasonal Sales Analysis · Python Assignment 4 · <span>Rajalakshmi Institute of Technology</span> · 2025–26</p>
+  </footer>
+
+</div><!-- /wrapper -->
+
+<script>
+  // ── Shared chart defaults ──────────────────────────────
+  Chart.defaults.color = '#64748b';
+  Chart.defaults.borderColor = '#1e2d45';
+  Chart.defaults.font.family = "'DM Mono', monospace";
+  Chart.defaults.font.size = 11;
+
+  const tooltip = {
+    backgroundColor: '#161f30',
+    borderColor: '#1e2d45',
+    borderWidth: 1,
+    titleColor: '#e2e8f0',
+    bodyColor: '#94a3b8',
+    padding: 10,
+    cornerRadius: 8,
+  };
+
+  // ── 1. Season-wise Revenue ─────────────────────────────
+  new Chart(document.getElementById('seasonRevenue'), {
+    type: 'bar',
+    data: {
+      labels: ['Summer', 'Monsoon', 'Winter', 'Festive'],
+      datasets: [{
+        label: 'Revenue (₹ Lakhs)',
+        data: [175, 120, 210, 335],
+        backgroundColor: [
+          'rgba(255,209,102,0.7)',
+          'rgba(0,212,255,0.7)',
+          'rgba(168,85,247,0.7)',
+          'rgba(255,107,107,0.7)',
+        ],
+        borderColor: [
+          '#ffd166','#00d4ff','#a855f7','#ff6b6b'
+        ],
+        borderWidth: 1.5,
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip },
+      scales: {
+        x: { grid: { display: false } },
+        y: {
+          grid: { color: '#1e2d45' },
+          ticks: { callback: v => '₹' + v + 'L' }
+        }
+      }
+    }
+  });
+
+  // ── 2. Category Doughnut ───────────────────────────────
+  new Chart(document.getElementById('categoryDonut'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Electronics', 'Clothing', 'Food', 'Furniture'],
+      datasets: [{
+        data: [38, 27, 20, 15],
+        backgroundColor: [
+          'rgba(0,212,255,0.8)',
+          'rgba(255,107,107,0.8)',
+          'rgba(6,214,160,0.8)',
+          'rgba(255,209,102,0.8)',
+        ],
+        borderColor: '#161f30',
+        borderWidth: 3,
+        hoverOffset: 8,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '68%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { padding: 16, boxWidth: 12, boxHeight: 12 }
+        },
+        tooltip: {
+          ...tooltip,
+          callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw}%` }
+        }
+      }
+    }
+  });
+
+  // ── 3. Units Sold Line ─────────────────────────────────
+  new Chart(document.getElementById('unitsSold'), {
+    type: 'line',
+    data: {
+      labels: ['Summer', 'Monsoon', 'Winter', 'Festive'],
+      datasets: [
+        {
+          label: 'Electronics',
+          data: [820, 640, 900, 1350],
+          borderColor: '#00d4ff',
+          backgroundColor: 'rgba(0,212,255,0.08)',
+          tension: 0.4, fill: true, pointRadius: 5,
+        },
+        {
+          label: 'Clothing',
+          data: [600, 480, 720, 980],
+          borderColor: '#ff6b6b',
+          backgroundColor: 'rgba(255,107,107,0.08)',
+          tension: 0.4, fill: true, pointRadius: 5,
+        },
+        {
+          label: 'Food',
+          data: [440, 380, 510, 670],
+          borderColor: '#06d6a0',
+          backgroundColor: 'rgba(6,214,160,0.08)',
+          tension: 0.4, fill: true, pointRadius: 5,
+        },
+        {
+          label: 'Furniture',
+          data: [310, 220, 390, 520],
+          borderColor: '#ffd166',
+          backgroundColor: 'rgba(255,209,102,0.08)',
+          tension: 0.4, fill: true, pointRadius: 5,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { padding: 12, boxWidth: 10 } },
+        tooltip
+      },
+      scales: {
+        x: { grid: { display: false } },
+        y: { grid: { color: '#1e2d45' } }
+      }
+    }
+  });
+
+  // ── 4. Discount vs Profit Scatter ─────────────────────
+  const scatterData = [
+    // [discount_pct, profit_margin]
+    {x:5,y:32},{x:8,y:28},{x:10,y:25},{x:15,y:22},{x:20,y:18},
+    {x:7,y:30},{x:12,y:24},{x:18,y:19},{x:25,y:14},{x:30,y:10},
+    {x:6,y:35},{x:14,y:21},{x:22,y:16},{x:28,y:12},{x:35,y:8},
+    {x:9,y:27},{x:16,y:20},{x:24,y:15},{x:33,y:9},{x:40,y:5},
+  ];
+
+  new Chart(document.getElementById('discountScatter'), {
+    type: 'scatter',
+    data: {
+      datasets: [{
+        label: 'Sales Records',
+        data: scatterData,
+        backgroundColor: 'rgba(255,107,107,0.6)',
+        borderColor: '#ff6b6b',
+        borderWidth: 1,
+        pointRadius: 5,
+        pointHoverRadius: 7,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          ...tooltip,
+          callbacks: {
+            label: ctx => ` Discount: ${ctx.raw.x}%  Margin: ${ctx.raw.y}%`
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: '#1e2d45' },
+          title: { display: true, text: 'Discount %', color: '#64748b' }
+        },
+        y: {
+          grid: { color: '#1e2d45' },
+          title: { display: true, text: 'Profit Margin %', color: '#64748b' }
+        }
+      }
+    }
+  });
+
+  // ── 5. Region-wise Grouped Bar ─────────────────────────
+  new Chart(document.getElementById('regionRevenue'), {
+    type: 'bar',
+    data: {
+      labels: ['North', 'South', 'East', 'West', 'Central'],
+      datasets: [
+        {
+          label: 'Summer',
+          data: [32, 40, 28, 35, 30],
+          backgroundColor: 'rgba(255,209,102,0.75)',
+          borderColor: '#ffd166', borderWidth: 1.5, borderRadius: 4,
+        },
+        {
+          label: 'Monsoon',
+          data: [22, 28, 20, 24, 18],
+          backgroundColor: 'rgba(0,212,255,0.75)',
+          borderColor: '#00d4ff', borderWidth: 1.5, borderRadius: 4,
+        },
+        {
+          label: 'Winter',
+          data: [38, 45, 35, 42, 36],
+          backgroundColor: 'rgba(168,85,247,0.75)',
+          borderColor: '#a855f7', borderWidth: 1.5, borderRadius: 4,
+        },
+        {
+          label: 'Festive',
+          data: [60, 72, 55, 65, 58],
+          backgroundColor: 'rgba(255,107,107,0.75)',
+          borderColor: '#ff6b6b', borderWidth: 1.5, borderRadius: 4,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { padding: 16, boxWidth: 12 } },
+        tooltip: {
+          ...tooltip,
+          callbacks: { label: ctx => ` ${ctx.dataset.label}: ₹${ctx.raw}L` }
+        }
+      },
+      scales: {
+        x: { grid: { display: false } },
+        y: {
+          grid: { color: '#1e2d45' },
+          ticks: { callback: v => '₹' + v + 'L' }
+        }
+      }
+    }
+  });
+</script>
+</body>
+</html>
